@@ -579,14 +579,14 @@ const UNIT_GAMES = 5;
 const SUMMARY_GAMES = 3; // replays fetched up front for the summary
 const BUILD_WINDOW = 6 * 60000;
 const BUILDINGS = {
-  htow: "타운홀", hkee: "킵", hcas: "캐슬", hhou: "농장", halt: "제단", hbar: "배럭", hbla: "대장간", hlum: "제재소",
-  hwtw: "정찰탑", hgtw: "가드타워", hctw: "캐논타워", hatw: "아케인타워", harm: "워크샵", hars: "생텀", hgra: "그리폰둥지", hvlt: "상점",
-  ogre: "그레이트홀", ostr: "스트롱홀드", ofrt: "포트리스", otrb: "버로우", oalt: "제단", obar: "배럭", ofor: "워밀", owtw: "감시탑",
-  obea: "비스티어리", osld: "스피릿롯지", otto: "토템", ovln: "상점",
-  etol: "생명의나무", etoa: "세월의나무", etoe: "영원의나무", emow: "문웰", eate: "제단", eaom: "전쟁의고대정령", edob: "사냥꾼회관",
-  etrp: "수호고대정령", eaoe: "지식의고대정령", eaow: "바람의고대정령", edos: "키메라둥지", eden: "상점",
-  unpl: "네크로폴리스", unp1: "망자의전당", unp2: "검은성채", uzig: "지구라트", uzg1: "영혼탑", uzg2: "네루비안탑", uaod: "제단",
-  usep: "토굴", ugrv: "묘지", utod: "저주받은사원", uslh: "도살장", ubon: "뼈무덤", utom: "상점", usap: "희생의구덩이",
+  htow: "타운홀", hkee: "킵", hcas: "캐슬", hhou: "팜", halt: "알타", hbar: "배럭", hbla: "블랙스미스", hlum: "럼버밀",
+  hwtw: "스카웃타워", hgtw: "가드타워", hctw: "캐논타워", hatw: "아케인타워", harm: "워크샵", hars: "생텀", hgra: "그리폰 에어리", hvlt: "상점",
+  ogre: "그레이트홀", ostr: "스트롱홀드", ofrt: "포트리스", otrb: "버로우", oalt: "알타", obar: "배럭", ofor: "워밀", owtw: "워치타워",
+  obea: "비스티어리", osld: "스피릿 롯지", otto: "토템", ovln: "상점",
+  etol: "트리 오브 라이프", etoa: "트리 오브 에이지", etoe: "트리 오브 이터니티", emow: "문웰", eate: "알타", eaom: "워", edob: "헌터스 홀",
+  etrp: "프로텍터", eaoe: "로어", eaow: "윈드", edos: "키메라 루스트", eden: "상점",
+  unpl: "네크로폴리스", unp1: "홀 오브 데드", unp2: "블랙 시타델", uzig: "지구라트", uzg1: "스피릿타워", uzg2: "네루비안타워", uaod: "알타",
+  usep: "크립트", ugrv: "그레이브야드", utod: "템플 오브 댐드", uslh: "슬로터하우스", ubon: "본야드", utom: "상점", usap: "새크리파이스 핏", ugol: "호운티드 마인",
 };
 const TIER2 = new Set(["hkee", "ostr", "etoa", "unp1"]);
 const TIER3 = new Set(["hcas", "ofrt", "etoe", "unp2"]);
@@ -1036,7 +1036,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.11.28-4";
+const APP_VERSION = "2026.12.03-1";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
