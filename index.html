@@ -500,11 +500,14 @@ async function renderOpponent(el, opp, info) {
 // newest analysed game (pool mixes head-to-head and vs-race games)
 const latestOf = (pool) => pool.reduce((a, x) => (!a || new Date(x.at) > new Date(a.at) ? x : a), null);
 
+// when the hero came out: the first time it was selected after being ordered
+const heroTime = (h) => h.seen != null ? ` <span class="num">${mmss(h.seen)}</span>` : "";
+
 function heroLineHtml(fh, recCount, pool) {
-  const meta = fh.length ? `<div class="smeta">첫 영웅 · 최근 ${recCount}경기 중 ${fh.slice(0, 2).map(([n, c]) => `${esc(n)} ${c}번`).join(", ")}</div>` : "";
+  const meta = fh.length ? `<div class="smeta">${(latestOf(pool)?.o.heroes || []).some((h) => h.seen != null) ? "시간은 직전 경기 영웅 등장 시각 · " : ""}첫 영웅 · 최근 ${recCount}경기 중 ${fh.slice(0, 2).map(([n, c]) => `${esc(n)} ${c}번`).join(", ")}</div>` : "";
   const heroes = latestOf(pool)?.o.heroes || [];
   const body = heroes.length
-    ? heroes.map((h, i) => `<div class="hskill">${i + 1}. <b>${nm(HERO_CODES, h.id)}</b>${h.skills.length ? ` <span>(${h.skills.map((x) => nm(SKILLS, x)).join(" → ")})</span>` : ""}</div>`).join("")
+    ? heroes.map((h, i) => `<div class="hskill">${i + 1}. <b>${nm(HERO_CODES, h.id)}</b>${heroTime(h)}${h.skills.length ? ` <span>(${h.skills.map((x) => nm(SKILLS, x)).join(" → ")})</span>` : ""}</div>`).join("")
     : fh.length ? fh.slice(0, 2).map(([n]) => esc(n)).join(" · ") + ` <span class="wait">스킬 분석 중…</span>` : "-";
   return `<div class="sline"><span class="sk">영웅</span><span class="sv">${body}${meta}</span></div>`;
 }
@@ -652,7 +655,7 @@ const firstAt = (list, set) => { const hit = (list || []).find(([id]) => set.has
 let parserPromise = null;
 function loadParser() {
   if (!parserPromise) parserPromise = new Promise((ok, fail) => {
-    const s = document.createElement("script"); s.src = "w3g.js?v=3";
+    const s = document.createElement("script"); s.src = "w3g.js?v=4";
     s.onload = () => { if (window.W3G) ok(window.W3G); else { parserPromise = null; s.remove(); fail(new Error("parser missing")); } };
     s.onerror = () => { parserPromise = null; fail(new Error("w3g.js를 불러오지 못했습니다")); };
     document.head.appendChild(s);
@@ -717,17 +720,17 @@ function digest(p, route) {
     build: [...builds.map(([id, ms]) => ["b", id, ms]), ...firstUnits.map(([id, ms]) => ["u", id, ms])].filter((x) => x[2] <= BUILD_WINDOW).sort((a, b) => a[2] - b[2]),
     items: dedupe(p.items).slice(0, 14),
     upgrades: dedupe(p.upgrades),
-    heroes: (p.heroes || []).map((h) => ({ id: h.id, level: h.level, retrain: h.retrain, skills: h.skills.map((s) => s[0]).slice(0, 10) })),
+    heroes: (p.heroes || []).map((h) => ({ id: h.id, level: h.level, retrain: h.retrain, at: h.at ?? null, seen: h.seen ?? null, skills: h.skills.map((s) => s[0]).slice(0, 10) })),
     route,
   };
 }
 
 // Old cache versions and a full storage must never stop analysis: drop cached analyses and try again.
-const ANALYSIS_PREFIXES = ["w3c_u2_", "w3c_a1_", "w3c_a2_", "w3c_a3_", "w3c_a4_"];
+const ANALYSIS_PREFIXES = ["w3c_u2_", "w3c_a1_", "w3c_a2_", "w3c_a3_", "w3c_a4_", "w3c_a5_"];
 function dropAnalyses(keepCurrent) {
   try {
     for (const k of Object.keys(localStorage))
-      if (ANALYSIS_PREFIXES.some((p) => k.startsWith(p)) && !(keepCurrent && k.startsWith("w3c_a4_"))) localStorage.removeItem(k);
+      if (ANALYSIS_PREFIXES.some((p) => k.startsWith(p)) && !(keepCurrent && k.startsWith("w3c_a5_"))) localStorage.removeItem(k);
   } catch {}
 }
 function saveAnalysis(key, val) {
@@ -737,7 +740,7 @@ function saveAnalysis(key, val) {
 
 let lastReplayAt = 0;
 async function analysisOf(matchId, onWait) {
-  const key = "w3c_a4_" + matchId;
+  const key = "w3c_a5_" + matchId;
   const hit = store(key); if (hit) try { return JSON.parse(hit); } catch {}
   let W3G;
   try { W3G = await loadParser(); } catch (e) { throw new Error("해석기를 불러오지 못함 (" + e.message + ")"); }
@@ -1036,7 +1039,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.12.03-1";
+const APP_VERSION = "2026.12.04-1";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
