@@ -86,6 +86,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .empty { color: var(--muted); font-size: .86rem; }
 .sub1 { font-size: .9rem; color: var(--muted); margin-top: 2px; }
 .mmr-big { font: 700 1.25rem var(--mono); color: var(--ink); }
+.nation { color: var(--ink); font-weight: 700; }
 .gold { color: var(--gold); font-weight: 700; }
 .good { color: var(--win); }
 .scout { padding: 6px 14px 14px; display: grid; gap: 7px; }
@@ -404,6 +405,7 @@ async function renderOpponent(el, opp, info) {
     const lg = st && st.rank > 0 ? `${LEAGUES[st.leagueOrder] ?? "리그"}${st.division ? " " + st.division : ""}` : "배치 전";
     const total = (profile?.winLosses || []).filter((w) => w.games).sort((a, b) => b.games - a.games);
     const loc = settings?.country || settings?.location;
+    const nation = countryName(settings?.countryCode || settings?.location || settings?.country);
     const wins = h2h.filter((m) => findMe(m)?.pl.won).length;
 
     const rec = (recent?.matches || []).filter((m) => m.gameMode === gm);
@@ -426,7 +428,7 @@ async function renderOpponent(el, opp, info) {
           <div class="crest">${rLetter}</div>
           <div style="min-width:0">
             <div class="name">${esc(profile?.name || opp.name || tag)}</div>
-            <div class="sub1"><b class="mmr-big">${mmr ?? "-"}</b> MMR · <span class="gold">${lg}</span>${st ? ` · 승률 ${pct(st.winrate)}` : ""}${streak >= 2 ? ` · <b class="${sw ? "warn" : "good"}">${streak}${sw ? "연승" : "연패"}</b>` : ""}</div>
+            <div class="sub1">${nation ? `<span class="nation">${esc(nation)}</span> · ` : ""}<b class="mmr-big">${mmr ?? "-"}</b> MMR · <span class="gold">${lg}</span>${st ? ` · 승률 ${pct(st.winrate)}` : ""}${streak >= 2 ? ` · <b class="${sw ? "warn" : "good"}">${streak}${sw ? "연승" : "연패"}</b>` : ""}</div>
           </div>
         </div>
       </div>
@@ -501,6 +503,13 @@ async function renderOpponent(el, opp, info) {
 const latestOf = (pool) => pool.reduce((a, x) => (!a || new Date(x.at) > new Date(a.at) ? x : a), null);
 
 // when the hero came out: the first time it was selected after being ordered
+// "BR" -> "브라질"; W3Champions fills location from where the player connects
+function countryName(code) {
+  if (!code) return "";
+  const c = String(code).trim();
+  if (!/^[A-Za-z]{2}$/.test(c)) return c;
+  try { return new Intl.DisplayNames(["ko"], { type: "region" }).of(c.toUpperCase()) || c.toUpperCase(); } catch { return c.toUpperCase(); }
+}
 const heroTime = (h) => h.seen != null ? ` <span class="num">${mmss(h.seen)}</span>` : "";
 
 function heroLineHtml(fh, recCount, pool) {
@@ -1039,7 +1048,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.12.04-1";
+const APP_VERSION = "2026.12.04-2";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
