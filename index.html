@@ -538,10 +538,10 @@ function scoutHtml(pool, myRaceName, pending, mapName, diag = { games: 0, errors
   const t2 = pool.map((x) => x.o.tier2).filter((v) => v != null);
   const t3 = pool.map((x) => x.o.tier3).filter((v) => v != null);
   const ex = pool.map((x) => x.o.expo).filter((v) => v != null);
-  const towers = pool.filter((x) => x.o.towers5 >= 2).length;
+  const rushes = pool.filter((x) => x.o.rush?.n);
   const army6 = pool.map((x) => x.o.army6).filter((v) => v != null);
   const out = [];
-  if (towers) out.push(line("경고", `초반 타워 ${towers}/${n}경기`, "alert"));
+  if (rushes.length) out.push(line("경고", `본진 타워 러시 ${mmss(Math.min(...rushes.map((x) => x.o.rush.first)))}<div class="smeta">${n}경기 중 ${rushes.length}번 · 상대 본진 가까이에 타워를 지음 · 타워 최대 ${Math.max(...rushes.map((x) => x.o.rush.n))}개</div>`, "alert"));
   out.push(line("유닛", `${top.join(" · ") || "-"}<div class="smeta">직전 경기 생산 수 · ${day(last.at)} ${esc(last.map || "")}${last.vsMe ? " · 나와 한 경기" : ""} (일꾼 제외)</div>`));
   const tech = [];
   if (t2.length) { const a = avg(t2); tech.push(`2티어 ${mmss(a)}${a < 180000 ? ' <b class="warn">빠름</b>' : ""}`); }
@@ -664,7 +664,7 @@ const firstAt = (list, set) => { const hit = (list || []).find(([id]) => set.has
 let parserPromise = null;
 function loadParser() {
   if (!parserPromise) parserPromise = new Promise((ok, fail) => {
-    const s = document.createElement("script"); s.src = "w3g.js?v=4";
+    const s = document.createElement("script"); s.src = "w3g.js?v=5";
     s.onload = () => { if (window.W3G) ok(window.W3G); else { parserPromise = null; s.remove(); fail(new Error("parser missing")); } };
     s.onerror = () => { parserPromise = null; fail(new Error("w3g.js를 불러오지 못했습니다")); };
     document.head.appendChild(s);
@@ -716,8 +716,17 @@ function routeText(r, enemyName) {
   return r.stops.map(([t, l]) => `${mmss(t)} ${l === "@own" ? "본진 주변" : l === "@enemy" ? enemyName : l}`).join(" → ");
 }
 
+// Tower rush: tower-type buildings ordered close to the ENEMY's start base (own-base defence is ignored).
+function towerRushOf(towers, own, enemy) {
+  if (!towers?.length || !own || !enemy) return null;
+  const span = Math.hypot(own[0] - enemy[0], own[1] - enemy[1]);
+  if (span < 1000) return null;
+  const near = towers.filter(([, x, y]) => Math.hypot(x - enemy[0], y - enemy[1]) < span * 0.3);
+  return near.length ? { n: near.length, first: near[0][0] } : null;
+}
+
 // Condense one player's replay data into what the card shows; this is what gets cached.
-function digest(p, route) {
+function digest(p, route, rush) {
   const builds = dedupe(p.buildings, true);
   const seen = new Set(); const firstUnits = [];
   for (const [id, ms] of p.unitOrder || []) if (!WORKERS.has(id) && !seen.has(id)) { seen.add(id); firstUnits.push([id, ms]); }
@@ -731,15 +740,16 @@ function digest(p, route) {
     upgrades: dedupe(p.upgrades),
     heroes: (p.heroes || []).map((h) => ({ id: h.id, level: h.level, retrain: h.retrain, at: h.at ?? null, seen: h.seen ?? null, skills: h.skills.map((s) => s[0]).slice(0, 10) })),
     route,
+    rush,
   };
 }
 
 // Old cache versions and a full storage must never stop analysis: drop cached analyses and try again.
-const ANALYSIS_PREFIXES = ["w3c_u2_", "w3c_a1_", "w3c_a2_", "w3c_a3_", "w3c_a4_", "w3c_a5_"];
+const ANALYSIS_PREFIXES = ["w3c_u2_", "w3c_a1_", "w3c_a2_", "w3c_a3_", "w3c_a4_", "w3c_a5_", "w3c_a6_"];
 function dropAnalyses(keepCurrent) {
   try {
     for (const k of Object.keys(localStorage))
-      if (ANALYSIS_PREFIXES.some((p) => k.startsWith(p)) && !(keepCurrent && k.startsWith("w3c_a5_"))) localStorage.removeItem(k);
+      if (ANALYSIS_PREFIXES.some((p) => k.startsWith(p)) && !(keepCurrent && k.startsWith("w3c_a6_"))) localStorage.removeItem(k);
   } catch {}
 }
 function saveAnalysis(key, val) {
@@ -749,7 +759,7 @@ function saveAnalysis(key, val) {
 
 let lastReplayAt = 0;
 async function analysisOf(matchId, onWait) {
-  const key = "w3c_a5_" + matchId;
+  const key = "w3c_a6_" + matchId;
   const hit = store(key); if (hit) try { return JSON.parse(hit); } catch {}
   let W3G;
   try { W3G = await loadParser(); } catch (e) { throw new Error("해석기를 불러오지 못함 (" + e.message + ")"); }
@@ -772,7 +782,7 @@ async function analysisOf(matchId, onWait) {
   const bases = r.players.map((p) => baseOf(p.points));
   r.players.forEach((p, i) => {
     const j = r.players.length === 2 ? 1 - i : -1;
-    out[lower(p.name)] = digest(p, j >= 0 ? routeOf(p.points, bases[i], bases[j]) : null);
+    out[lower(p.name)] = digest(p, j >= 0 ? routeOf(p.points, bases[i], bases[j]) : null, j >= 0 ? towerRushOf(p.towers, bases[i], bases[j]) : null);
   });
   saveAnalysis(key, JSON.stringify(out));
   return out;
@@ -790,7 +800,7 @@ function detailHtml(o, me, other = "나") {
       <dt>영웅 스킬 순서</dt><dd>${o.heroes.map((h) => `<div>${skillLine(h)}</div>`).join("") || "-"}</dd>
       <dt>아이템</dt><dd class="flow">${timeline(o.items, ITEMS)}</dd>
       <dt>업그레이드</dt><dd class="flow">${timeline(o.upgrades, UPGRADES)}</dd>
-      <dt>티어 · 멀티</dt><dd>2티어 ${o.tier2 != null ? mmss(o.tier2) : "-"} · 3티어 ${o.tier3 != null ? mmss(o.tier3) : "-"} · 멀티 ${o.expo != null ? mmss(o.expo) : "안 함"}${o.towers5 >= 2 ? ` · <b class="warn">5분 전 타워 ${o.towers5}개</b>` : ""}</dd>
+      <dt>티어 · 멀티</dt><dd>2티어 ${o.tier2 != null ? mmss(o.tier2) : "-"} · 3티어 ${o.tier3 != null ? mmss(o.tier3) : "-"} · 멀티 ${o.expo != null ? mmss(o.expo) : "안 함"}${o.rush?.n ? ` · <b class="warn">본진 타워 러시 ${mmss(o.rush.first)} (${o.rush.n}개)</b>` : ""}</dd>
       <dt>APM</dt><dd>상대 ${o.apm}${me ? ` · ${other} ${me.apm}` : ""}</dd>
     </dl></details>`;
 }
@@ -1048,7 +1058,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.12.04-2";
+const APP_VERSION = "2026.12.05-1";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
