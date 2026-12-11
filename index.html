@@ -179,8 +179,18 @@ details.more dd b { font-weight: 700; }
 .idle { text-align: center; padding: 22px 14px; color: var(--muted); display: grid; gap: 6px; }
 .idle strong { color: var(--ink); font-size: 1.05rem; }
 
+.findwrap { position: relative; }
 form.find { display: flex; gap: 8px; }
-form.find input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+form.find input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font-size: 16px; }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 12px 30px rgba(0,0,0,.5); max-height: 60vh; overflow-y: auto; }
+.sg { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 14px; text-align: left; }
+.sg:last-child { border-bottom: 0; }
+.sg:active { background: var(--panel2); }
+.sg-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-tag { color: var(--muted); font: 500 .8rem var(--mono); margin-left: 2px; }
+.sg-season { font-size: .74rem; color: var(--muted); white-space: nowrap; }
+.sg-season.now { color: var(--win); font-weight: 700; }
+.sg-empty { padding: 12px 14px; color: var(--muted); font-size: .86rem; }
 form.find button, .btn { background: var(--gold); color: #1a1205; border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 700; }
 .foot { text-align: center; font-size: .74rem; color: var(--muted); }
 .foot a { color: inherit; }
@@ -201,6 +211,14 @@ dialog input { background: var(--panel2); border: 1px solid var(--line); border-
     <button class="me" id="meBtn" type="button"></button>
   </div>
 
+  <div class="findwrap">
+    <form class="find" id="find" autocomplete="off" role="search">
+      <input id="findInput" type="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="상대 이름 검색 (예: o11ec)" aria-label="상대 이름 검색">
+      <button type="submit">검색</button>
+    </form>
+    <div id="suggest" class="suggest" hidden></div>
+  </div>
+
   <div id="live" class="slot"><div class="waitbar"><span class="dot"></span><span>연결 중…</span></div></div>
 
   <div id="detail" class="slot" hidden></div>
@@ -211,11 +229,7 @@ dialog input { background: var(--panel2); border: 1px solid var(--line); border-
     <button type="button" class="ghost" id="histMore" hidden>더 보기</button>
   </section>
 
-  <form class="find" id="find" autocomplete="off">
-    <input id="findInput" placeholder="상대 배틀태그 직접 조회 (예: Lukas#21464)" aria-label="상대 배틀태그">
-    <button type="submit">조회</button>
-  </form>
-  <div class="foot">매칭되면 앱을 열거나 화면을 당기면 맨 위에 상대 전적이 뜹니다 · <a href="search.html">전체 검색</a> · 데이터 w3champions.com<br>버전 <span id="appVer"></span></div>
+  <div class="foot">매칭되면 위 검색창에 상대 이름을 치거나, 화면을 당기면 상대 전적이 뜹니다 · <a href="search.html">전체 검색</a> · 데이터 w3champions.com<br>버전 <span id="appVer"></span></div>
   <button type="button" class="update" id="updateBar" hidden>새 버전이 있어요 · 눌러서 업데이트</button>
 </div>
 
@@ -993,20 +1007,59 @@ $("#meForm").addEventListener("submit", async () => {
   await boot();
 });
 
-/* ---------- manual lookup ---------- */
-$("#find").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const v = $("#findInput").value.trim();
-  if (!v.includes("#")) { $("#findInput").value = ""; $("#findInput").placeholder = "#숫자까지 입력하세요 (예: Lukas#21464)"; return; }
-  const p = await get(`/players/${encodeURIComponent(v)}`).catch(() => null);
-  if (!p) { $("#findInput").value = ""; $("#findInput").placeholder = `${v} 플레이어를 찾을 수 없습니다`; return; }
+/* ---------- search an opponent by name (the live-game feed lags a few minutes) ---------- */
+let searchTimer = null, searchSeq = 0;
+const hideSuggest = () => { $("#suggest").hidden = true; };
+async function openPlayer(tag) {
+  hideSuggest();
+  $("#findInput").blur();
+  const p = await get(`/players/${encodeURIComponent(tag)}`).catch(() => null);
+  if (!p) { showSuggest(`<div class="sg-empty">${esc(tag)} 플레이어를 찾을 수 없습니다</div>`); return; }
+  $("#findInput").value = "";
   const main = (p.winLosses || []).filter((w) => w.games).sort((a, b) => b.games - a.games)[0];
   openDetail((box) => {
-    box.innerHTML = `<div class="ctx"><span class="label">직접 조회</span></div>`;
+    box.innerHTML = `<div class="ctx"><span class="label">검색한 상대</span></div>`;
     const el = document.createElement("section"); el.className = "card"; box.appendChild(el);
     renderOpponent(el, { battleTag: p.battleTag, name: p.name }, { race: main?.race, gameMode: 1 });
   });
+}
+function showSuggest(html) { const box = $("#suggest"); box.innerHTML = html; box.hidden = false; }
+async function searchNames(q) {
+  const seq = ++searchSeq;
+  showSuggest(`<div class="sg-empty">검색 중…</div>`);
+  const list = await get(`/players/global-search?search=${encodeURIComponent(q)}&pageSize=20`).catch(() => null);
+  if (seq !== searchSeq) return list; // a newer search is running
+  if (!list) { showSuggest(`<div class="sg-empty">검색하지 못했습니다. 잠시 뒤 다시 시도하세요</div>`); return null; }
+  const cur = state.current;
+  const ranked = list.map((p) => ({ ...p, ss: (p.seasons || []).map((x) => x.id).sort((a, b) => b - a) }))
+    .sort((a, b) => (b.ss.includes(cur) - a.ss.includes(cur)) || ((b.ss[0] ?? -1) - (a.ss[0] ?? -1)) || (b.ss.length - a.ss.length));
+  if (!ranked.length) { showSuggest(`<div class="sg-empty">"${esc(q)}"와 일치하는 플레이어가 없습니다</div>`); return ranked; }
+  showSuggest(ranked.slice(0, 10).map((p) => `<button type="button" class="sg" data-tag="${esc(p.battleTag)}">
+      <span class="sg-name">${esc(p.name)}<span class="sg-tag">${esc(p.battleTag.slice(p.name.length))}</span></span>
+      <span class="sg-season ${p.ss.includes(cur) ? "now" : ""}">${p.ss.includes(cur) ? "이번 시즌" : p.ss.length ? "시즌 " + p.ss[0] : "랭크 없음"}</span>
+    </button>`).join(""));
+  return ranked;
+}
+$("#findInput").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  const v = $("#findInput").value.trim();
+  if (v.length < 2) { searchSeq++; hideSuggest(); return; }
+  if (v.includes("#")) return; // full battle tag: wait for the search button
+  searchTimer = setTimeout(() => searchNames(v), 350);
 });
+$("#find").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearTimeout(searchTimer);
+  const v = $("#findInput").value.trim();
+  if (!v) return;
+  if (v.includes("#")) return openPlayer(v);
+  const ranked = await searchNames(v);
+  // one clear current-season match: open it straight away
+  const exact = (ranked || []).filter((p) => lower(p.name) === lower(v) && p.ss.includes(state.current));
+  if (exact.length === 1) openPlayer(exact[0].battleTag);
+});
+$("#suggest").addEventListener("click", (e) => { const b = e.target.closest(".sg"); if (b) openPlayer(b.dataset.tag); });
+document.addEventListener("click", (e) => { if (!e.target.closest(".findwrap")) hideSuggest(); });
 
 /* ---------- keep screen on ---------- */
 let lock = null, wantLock = false;
@@ -1058,7 +1111,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.12.05-1";
+const APP_VERSION = "2026.12.11-1";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
