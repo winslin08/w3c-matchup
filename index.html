@@ -110,7 +110,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .memo-text { font-size: 1.02rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 .memo button { background: none; border: 0; color: var(--gold); font-weight: 700; font-size: .8rem; padding: 2px 0; }
 .memo-h .memo-edit { margin-left: auto; }
-.memo-edit.add { color: var(--muted); font-weight: 500; }
+.memo button.memo-edit.add { color: var(--gold); font-weight: 700; font-size: .86rem; border: 1px dashed color-mix(in srgb, var(--gold) 60%, var(--line)); border-radius: 10px; padding: 8px 12px; width: 100%; text-align: left; }
 .memo-input { width: 100%; background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: 500 .95rem var(--body); resize: vertical; }
 .memo-btns { display: flex; gap: 14px; }
 .memo-btns .memo-save { background: var(--gold); color: #1a1205; border-radius: 8px; padding: 6px 14px; }
@@ -299,7 +299,7 @@ function memoView(tag) {
   const m = memoGet(tag);
   return m
     ? `<div class="memo has"><div class="memo-h"><span class="label">내 메모</span><span class="memo-at">${day(m.at)}</span><button type="button" class="memo-edit">수정</button></div><div class="memo-text">${esc(m.text).replace(/\n/g, "<br>")}</div></div>`
-    : `<div class="memo"><button type="button" class="memo-edit add">+ 메모 쓰기</button></div>`;
+    : `<div class="memo"><button type="button" class="memo-edit add">+ 이 상대 메모 쓰기</button></div>`;
 }
 function memoEditor(tag) {
   const m = memoGet(tag);
@@ -1112,7 +1112,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.12.12-1";
+const APP_VERSION = "2026.12.12-2";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
