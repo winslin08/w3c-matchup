@@ -28,24 +28,25 @@
 [hidden] { display: none !important; }
 html, body { background: var(--bg); }
 body { margin: 0; color: var(--ink); font: 15px/1.45 var(--body); -webkit-tap-highlight-color: transparent; }
-.wrap { max-width: 560px; margin: 0 auto; padding-block: 12px 40px; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); display: grid; gap: 12px; }
+.wrap { max-width: 560px; margin: 0 auto; padding-block: calc(env(safe-area-inset-top, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 40px); padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); display: grid; gap: 12px; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-.bar { display: flex; align-items: center; gap: 10px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 4; background: var(--bg); padding-block: 6px; }
+.bar { display: flex; align-items: center; gap: 8px; min-width: 0; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 4; background: var(--bg); padding-block: 6px; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .ptr { position: fixed; left: 50%; top: env(safe-area-inset-top, 0px); z-index: 20; transform: translate(-50%, calc(var(--y, 0px) - 120%)); background: var(--panel2); color: var(--gold); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: .82rem; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s; white-space: nowrap; }
 .ptr.show { opacity: 1; }
-.status { white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; color: var(--muted); }
+.status { white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; color: var(--muted); min-width: 0; flex: 1 1 auto; overflow: hidden; }
+#statusText { overflow: hidden; text-overflow: ellipsis; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
 .status.s-live .dot { background: var(--live); box-shadow: 0 0 0 0 var(--live); animation: pulse 1.4s infinite; }
 .status.s-live { color: var(--live); font-weight: 700; }
 .status.s-idle .dot { background: var(--win); }
 .status.s-err .dot { background: var(--loss); }
 @keyframes pulse { 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-.me { margin-left: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font: 500 .82rem var(--mono); }
-.icon { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: .78rem; color: var(--muted); }
+.me { margin-left: auto; flex: none; white-space: nowrap; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font: 500 .82rem var(--mono); }
+.icon { flex: none; white-space: nowrap; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; font-size: .78rem; color: var(--muted); }
 .icon.on { color: var(--gold); border-color: var(--gold); }
 
 .label { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
@@ -1111,7 +1112,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.12.11-1";
+const APP_VERSION = "2026.12.12-1";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
