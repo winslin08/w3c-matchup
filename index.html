@@ -257,16 +257,16 @@ const HEROES = {
 };
 const WORKERS = new Set(["hpea", "opeo", "ewsp", "uaco", "hmil"]);
 const UNITS = {
-  hfoo: "풋맨", hrif: "라이플", hkni: "나이트", hmpr: "프리스트", hsor: "소서리스", hspt: "스펠브", hmtm: "모탈팀",
-  hgry: "그리폰", hgyr: "자이로", hmtt: "시즈엔진", hrtt: "시즈엔진", hdhw: "드래곤호크",
-  ogru: "그런트", ohun: "헤드헌터", otbk: "버서커", ocat: "데몰리셔", oshm: "샤먼", odoc: "위치닥터",
-  ospw: "스피릿워커", ospm: "스피릿워커", orai: "레이더", okod: "코도", otbr: "배트", owyv: "와이번", otau: "타우렌",
-  earc: "아처", esen: "헌트리스", ebal: "발리스타", edry: "드라이어드", edoc: "곰드루", edcm: "곰드루",
-  emtg: "자이언트", ehip: "히포", ehpr: "히포라이더", edot: "새드루", edtm: "새드루", efdr: "페어리", echm: "키메라",
-  ugho: "구울", ucry: "핀드", ugar: "가고일", ugrm: "가고일", uabo: "어보미", umtw: "미트웨건", unec: "네크로",
-  uban: "밴시", uobs: "옵시디언", ubsp: "디스트로이어", ufro: "프웜", ushd: "쉐이드",
-  nftb: "트롤버서커", nfsp: "트롤프리스트", nogm: "오우거", ngir: "슈레더", nzep: "비행선", ngsp: "고블린공병",
-  nkob: "코볼트", nmrr: "머로더", nsat: "사티로스", nmfs: "머로크", nftr: "트롤", nhrw: "하피",
+  hfoo: "풋맨", hrif: "라이플맨", hkni: "나이트", hmpr: "프리스트", hsor: "소서리스", hspt: "스펠 브레이커", hmtm: "모탈 팀",
+  hgry: "그리폰 라이더", hgyr: "플라잉 머신", hmtt: "시즈 엔진", hrtt: "시즈 엔진", hdhw: "드래곤호크 라이더",
+  ogru: "그런트", ohun: "헤드헌터", otbk: "버서커", ocat: "데몰리셔", oshm: "샤먼", odoc: "위치 닥터",
+  ospw: "스피릿 워커", ospm: "스피릿 워커", orai: "레이더", okod: "코도 비스트", otbr: "배트 라이더", owyv: "윈드 라이더", otau: "타우렌",
+  earc: "아처", esen: "헌트리스", ebal: "글레이브 스로어", edry: "드라이어드", edoc: "드루이드 오브 더 클로", edcm: "드루이드 오브 더 클로",
+  emtg: "마운틴 자이언트", ehip: "히포그리프", ehpr: "히포그리프 라이더", edot: "드루이드 오브 더 탈론", edtm: "드루이드 오브 더 탈론", efdr: "페어리 드래곤", echm: "키메라",
+  ugho: "구울", ucry: "크립트 핀드", ugar: "가고일", ugrm: "가고일", uabo: "어보미네이션", umtw: "미트 웨건", unec: "네크로맨서",
+  uban: "밴시", uobs: "옵시디언 스태추", ubsp: "디스트로이어", ufro: "프로스트 웜", ushd: "셰이드",
+  nftb: "포레스트 트롤 버서커", nfsp: "포레스트 트롤 섀도 프리스트", nogm: "오거 몰러", ngir: "고블린 슈레더", nzep: "고블린 제플린", ngsp: "고블린 새퍼",
+  nkob: "코볼트", nmrr: "머로더", nsat: "사티로스", nmfs: "머록", nftr: "포레스트 트롤", nhrw: "하피",
 };
 const unitList = (u, max = 8) => Object.entries(u || {}).filter(([k]) => !WORKERS.has(k)).sort((a, b) => b[1] - a[1]).slice(0, max)
   .map(([k, n]) => `<span class="u">${esc(UNITS[k] || k)}<i>${n}</i></span>`).join("") || `<span class="wait">전투 유닛 없음</span>`;
@@ -1112,7 +1112,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.12.20-1";
+const APP_VERSION = "2026.12.20-2";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
