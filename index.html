@@ -260,7 +260,7 @@ const UNITS = {
   hfoo: "풋맨", hrif: "라이플", hkni: "나이트", hmpr: "프리스트", hsor: "소서리스", hspt: "스펠브", hmtm: "모탈팀",
   hgry: "그리폰", hgyr: "자이로", hmtt: "시즈엔진", hrtt: "시즈엔진", hdhw: "드래곤호크",
   ogru: "그런트", ohun: "헤드헌터", otbk: "버서커", ocat: "데몰리셔", oshm: "샤먼", odoc: "위치닥터",
-  ospw: "스피릿워커", ospm: "스피릿워커", orai: "울프", okod: "코도", otbr: "배트", owyv: "와이번", otau: "타우렌",
+  ospw: "스피릿워커", ospm: "스피릿워커", orai: "레이더", okod: "코도", otbr: "배트", owyv: "와이번", otau: "타우렌",
   earc: "아처", esen: "헌트리스", ebal: "발리스타", edry: "드라이어드", edoc: "곰드루", edcm: "곰드루",
   emtg: "자이언트", ehip: "히포", ehpr: "히포라이더", edot: "새드루", edtm: "새드루", efdr: "페어리", echm: "키메라",
   ugho: "구울", ucry: "핀드", ugar: "가고일", ugrm: "가고일", uabo: "어보미", umtw: "미트웨건", unec: "네크로",
@@ -1112,7 +1112,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.12.12-2";
+const APP_VERSION = "2026.12.20-1";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
