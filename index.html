@@ -250,7 +250,7 @@ const LEAGUES = ["그마", "마스터", "어뎁트", "다이아", "플래", "골
 const HEROES = {
   archmage: "아크메이지", mountainking: "마운틴킹", paladin: "팔라딘", bloodmage: "블러드메이지",
   blademaster: "블마", farseer: "파시어", taurenchieftain: "타우렌", shadowhunter: "쉐헌",
-  demonhunter: "데헌", keeperofthegrove: "키퍼", priestessofthemoon: "포문", warden: "워든",
+  demonhunter: "데헌", keeperofthegrove: "키퍼", priestessofthemoon: "프문", warden: "워든",
   deathknight: "데나", lich: "리치", dreadlord: "드레드로드", cryptlord: "크립트로드",
   seawitch: "나가", pandarenbrewmaster: "판다", beastmaster: "비마", pitlord: "핏로드",
   tinker: "팅커", sorceror: "소서러", forsakenpaladin: "포세이큰 팔라딘", bansheeranger: "밴시 레인저", avatarofflame: "파이어로드", alchemist: "알케", darkranger: "다크레인저",
@@ -642,7 +642,7 @@ const UPGRADES = {
 };
 const HERO_CODES = {
   Hamg: "아크메이지", Hmkg: "마운틴킹", Hpal: "팔라딘", Hblm: "블러드메이지", Obla: "블마", Ofar: "파시어", Otch: "타우렌", Oshd: "쉐헌",
-  Edem: "데헌", Ekee: "키퍼", Emoo: "포문", Ewar: "워든", Udea: "데나", Ulic: "리치", Udre: "드레드로드", Ucrl: "크립트로드",
+  Edem: "데헌", Ekee: "키퍼", Emoo: "프문", Ewar: "워든", Udea: "데나", Ulic: "리치", Udre: "드레드로드", Ucrl: "크립트로드",
   Nngs: "나가", Npbm: "판다", Nbst: "비마", Nplh: "핏로드", Ntin: "팅커", Nfir: "파이어로드", Nalc: "알케", Nbrn: "다크레인저",
 };
 const SKILLS = {
@@ -1112,7 +1112,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.12.20-2";
+const APP_VERSION = "2026.12.22-1";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
