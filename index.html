@@ -268,7 +268,14 @@ const UNITS = {
   nftb: "포레스트 트롤 버서커", nfsp: "포레스트 트롤 섀도 프리스트", nogm: "오거 몰러", ngir: "고블린 슈레더", nzep: "고블린 제플린", ngsp: "고블린 새퍼",
   nkob: "코볼트", nmrr: "머로더", nsat: "사티로스", nmfs: "머록", nftr: "포레스트 트롤", nhrw: "하피",
 };
-const unitList = (u, max = 8) => Object.entries(u || {}).filter(([k]) => !WORKERS.has(k)).sort((a, b) => b[1] - a[1]).slice(0, max)
+// upgraded or alternate forms are counted as the base unit, so one unit is not listed twice
+const UNIT_ALIAS = { otbk: "ohun", ugrm: "ugar", edcm: "edoc", edtm: "edot", hrtt: "hmtt", ospm: "ospw" };
+function mergeUnits(u) {
+  const out = {};
+  for (const [k, n] of Object.entries(u || {})) { if (WORKERS.has(k)) continue; const b = UNIT_ALIAS[k] || k; out[b] = (out[b] || 0) + n; }
+  return out;
+}
+const unitList = (u, max = 8) => Object.entries(mergeUnits(u)).sort((a, b) => b[1] - a[1]).slice(0, max)
   .map(([k, n]) => `<span class="u">${esc(UNITS[k] || k)}<i>${n}</i></span>`).join("") || `<span class="wait">전투 유닛 없음</span>`;
 let MODES = { 1: "1v1", 2: "2v2", 4: "4v4", 5: "FFA", 6: "2v2 AT" };
 
@@ -548,7 +555,7 @@ function scoutHtml(pool, myRaceName, pending, mapName, diag = { games: 0, errors
   const total = {};
   for (const { o } of pool) for (const [k, c] of Object.entries(o.units || {})) if (!WORKERS.has(k)) total[k] = (total[k] || 0) + c;
   const last = latestOf(pool);
-  const top = Object.entries(last.o.units || {}).filter(([k]) => !WORKERS.has(k)).sort((a, b) => b[1] - a[1]).slice(0, 6)
+  const top = Object.entries(mergeUnits(last.o.units)).sort((a, b) => b[1] - a[1]).slice(0, 6)
     .map(([k, c]) => `${esc(UNITS[k] || k)} <span class="num">${c}</span>`);
   const t2 = pool.map((x) => x.o.tier2).filter((v) => v != null);
   const t3 = pool.map((x) => x.o.tier3).filter((v) => v != null);
@@ -1112,7 +1119,7 @@ async function refreshView() {
 
 /* ---------- boot ---------- */
 /* ---------- app version: home-screen apps keep old files, so offer a reload when a newer one is published ---------- */
-const APP_VERSION = "2026.12.22-1";
+const APP_VERSION = "2026.12.24-1";
 async function checkUpdate() {
   try {
     const res = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" });
